@@ -13,6 +13,19 @@ DELTA = {
 }
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
+    """
+    引数: こうかとんrect か 爆弾rect (Surfaceでない)
+    戻り値: タプル (横方向の判定, 縦方向の判定)
+    画面内に収まっているならTrue, 画面外ならFalse
+    """
+    yoko, tate = True, True
+    if rct.left < 0 or WIDTH < rct.right: # 横方向のはみだすか
+        yoko = False
+    if rct.top < 0 or HEIGHT < rct.bottom: # 縦方向にはみだすか
+        tate = False
+    return yoko, tate
+
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -52,8 +65,18 @@ def main():
                 sum_mv[0] += mv[0] # 横方向
                 sum_mv[1] += mv[1] # 縦方向
         kk_rct.move_ip(sum_mv)
+        if check_bound(kk_rct) != (True, True):
+            # 更新前の位置に戻す
+            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         screen.blit(kk_img, kk_rct)
         bb_rct.move_ip(vx, vy) # 爆弾の移動
+        yoko, tate = check_bound(bb_rct)
+        if not yoko: # 横方向　はみだすと符号反転
+            # vx = -vx
+            vx *= -1
+        if not tate: # 縦方向
+            # vy = -vy
+            vy *= -1
         screen.blit(bb_img, bb_rct) # 爆弾の描画
         pg.display.update()
         tmr += 1
