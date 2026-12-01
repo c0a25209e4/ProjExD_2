@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -94,7 +95,20 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
         (-5, -5):  pg.transform.rotozoom(kk_img, -45, 0.9),   # 左上
     }
     return kk_dict
-    
+
+def calc_orientation(org: pg.Rect, dst: pg.Rect, current_xy: tuple[float, float]) -> tuple[float, float]:
+    """
+    引数: org 爆弾Rect, dst こうかとんRect, current_xy 現在の移動方向ベクトル
+    戻り値: 爆弾が移動すべき方向ベクトル (vx, vy) のタプル
+    爆弾からこうかとんへの差ベクトルを、ノルムが√50になるよう正規化して返す。距離が300未満のときは慣性として current_xy をそのまま返す。
+    """
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    norm = math.hypot(dx, dy)
+    if norm < 300:
+        return current_xy
+    return dx / norm * math.sqrt(50), dy / norm * math.sqrt(50)
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -148,6 +162,7 @@ def main():
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         avx = vx * bb_accs[min(tmr // 500, 9)]
         avy = vy * bb_accs[min(tmr // 500, 9)]
         if bb_img is not bb_imgs[min(tmr // 500, 9)]:
