@@ -46,6 +46,7 @@ def gameover(screen: pg.Surface) -> None:
     right_rct.center = (txt_rct.right + 80, HEIGHT // 2)
 
     black_bg = pg.Surface((WIDTH, HEIGHT))
+    pg.draw.rect(black_bg, (0,0,0), pg.Rect(0,0,WIDTH,HEIGHT))
     # 背景を少し透過させる
     black_bg.set_alpha(200)
     black_bg.blit(txt, txt_rct)
@@ -57,6 +58,21 @@ def gameover(screen: pg.Surface) -> None:
     pg.display.update()
     time.sleep(5)
 
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """
+    引数: None
+    戻り値: 爆弾surfaceのリストとそれぞれの状態の爆弾の加速度のリストが要素なタプル
+    爆弾の状態を生成する。
+    """
+    bb_imgs = []
+    bb_accs = [a for a in range(1, 11)]
+    for r in range(1, 11):
+        bb_img = pg.Surface((20*r, 20*r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10*r, 10*r), 10*r)
+        bb_img.set_colorkey((0, 0, 0))
+        bb_imgs.append(bb_img)
+
+    return (bb_imgs, bb_accs)
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -65,9 +81,11 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    bb_img = pg.Surface((20, 20)) # 空のSurface
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10) # 半径10の赤い円
-    bb_img.set_colorkey((0, 0, 0)) # 余白を黒い部分を透過する
+    bb_imgs, bb_accs = init_bb_imgs()
+    # bb_img = pg.Surface((20, 20)) # 空のSurface
+    bb_img = bb_imgs[0]
+    # pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10) # 半径10の赤い円
+    # bb_img.set_colorkey((0, 0, 0)) # 余白を黒い部分を透過する
     bb_rct = bb_img.get_rect() # 爆弾rectを取得
     bb_rct.centerx = random.randint(0, WIDTH) # 爆弾の初期位置x
     bb_rct.centery = random.randint(0, HEIGHT) # 爆弾の初期位置y
@@ -106,7 +124,16 @@ def main():
             # 更新前の位置に戻す
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         screen.blit(kk_img, kk_rct)
-        bb_rct.move_ip(vx, vy) # 爆弾の移動
+        avx = vx * bb_accs[min(tmr // 500, 9)]
+        avy = vy * bb_accs[min(tmr // 500, 9)]
+        if bb_img is not bb_imgs[min(tmr // 500, 9)]:
+            bb_img = bb_imgs[min(tmr // 500, 9)]
+            center = bb_rct.center
+            bb_rct = bb_img.get_rect()
+            bb_rct.center = center
+            bb_rct.width = bb_img.get_rect().width
+            bb_rct.height = bb_img.get_rect().height
+        bb_rct.move_ip(avx, avy) # 爆弾の移動
         yoko, tate = check_bound(bb_rct)
         if not yoko: # 横方向　はみだすと符号反転
             # vx = -vx
